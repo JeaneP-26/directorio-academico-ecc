@@ -113,3 +113,20 @@ class Auditorias(SQLModel, table=True):
     accion: str
     fecha: str
     usuario_id: int | None = Field(default=None, foreign_key="usuarios.id")
+
+
+class UsuariosRegistro(SQLModel):
+    correo: str
+    clave: str
+    nombres: str
+    apellidos: str
+    pais: str
+    ciudad: str
+    institucion: str
+    cargo: str
+    tipo: str
+
+
+class UsuariosLogin(SQLModel):
+    correo: str
+    clave: str

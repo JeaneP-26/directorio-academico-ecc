@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from db import create_all_table
 import models
+import usuarios
 
 app = FastAPI(lifespan=create_all_table)
 
@@ -12,6 +13,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(usuarios.router)
 
 
 @app.get("/")
