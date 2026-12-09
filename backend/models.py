@@ -130,3 +130,53 @@ class UsuariosRegistro(SQLModel):
 class UsuariosLogin(SQLModel):
     correo: str
     clave: str
+
+class AreasCrear(SQLModel):
+    nombre: str
+
+
+class PerfilesEditar(SQLModel):
+    nombres: str
+    apellidos: str
+    foto: str = ""
+    pais: str
+    ciudad: str
+    institucion: str
+    cargo: str
+    tipo: str
+    biografia: str = ""
+    area_id: int | None = None
+    subareas: str = ""
+    palabras_clave: str = ""
+    orcid: str = ""
+    scholar: str = ""
+    scopus: str = ""
+    researchgate: str = ""
+    linkedin: str = ""
+
+
+class FormacionesCrear(SQLModel):
+    titulo: str
+    nivel: str
+    universidad: str
+    pais: str
+    anio: int
+    area: str
+
+
+class IdiomasCrear(SQLModel):
+    idioma: str
+    lectura: str
+    escritura: str
+    conversacion: str
+
+
+class TextoCrear(SQLModel):
+    nombre: str
+
+
+class ProduccionesCrear(SQLModel):
+    tipo: str
+    titulo: str
+    anio: int
+    detalle: str = ""
