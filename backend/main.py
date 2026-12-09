@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from db import create_all_table
+import models
 
 app = FastAPI(lifespan=create_all_table)
 
