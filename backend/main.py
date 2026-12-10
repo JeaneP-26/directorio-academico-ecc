@@ -7,6 +7,7 @@ import usuarios
 import areas
 import perfiles
 import solicitudes
+import directorio
 
 app = FastAPI(lifespan=create_all_table)
 
@@ -21,6 +22,7 @@ app.include_router(usuarios.router)
 app.include_router(areas.router)
 app.include_router(perfiles.router)
 app.include_router(solicitudes.router)
+app.include_router(directorio.router)
 
 
 @app.get("/")
