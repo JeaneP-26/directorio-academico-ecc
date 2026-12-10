@@ -185,3 +185,24 @@ class ProduccionesCrear(SQLModel):
 class SolicitudesDecision(SQLModel):
     estado: str
     comentario: str = ""
+
+
+class UsuariosAdminCrear(SQLModel):
+    correo: str
+    clave: str
+    nombres: str
+    apellidos: str
+    pais: str
+    ciudad: str
+    institucion: str
+    cargo: str
+    tipo: str
+    rol: str
+
+
+class UsuariosRol(SQLModel):
+    rol: str
+
+
+class UsuariosEstado(SQLModel):
+    activo: bool
