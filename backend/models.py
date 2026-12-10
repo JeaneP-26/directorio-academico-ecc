@@ -180,3 +180,8 @@ class ProduccionesCrear(SQLModel):
     titulo: str
     anio: int
     detalle: str = ""
+
+
+class SolicitudesDecision(SQLModel):
+    estado: str
+    comentario: str = ""
