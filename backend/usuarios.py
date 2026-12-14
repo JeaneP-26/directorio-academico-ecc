@@ -1,12 +1,14 @@
 import hashlib
 import os
-from datetime import datetime
+import secrets
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException
 from sqlmodel import select
 
 from db import SessionDep
-from models import Usuarios, UsuariosRegistro, UsuariosLogin, Perfiles, Auditorias
+from models import Usuarios, UsuariosRegistro, UsuariosLogin, Perfiles, Auditorias, Sesiones
+from sesion import UsuarioDep
 
 router = APIRouter(prefix="/usuarios", tags=["Usuarios"])
 
@@ -33,13 +35,20 @@ def registrar_accion(session, usuario_id, accion):
     session.commit()
 
 
-def revisar_rol(session, usuario_id, roles):
-    usuario = session.get(Usuarios, usuario_id)
-    if not usuario or not usuario.activo:
-        raise HTTPException(status_code=401, detail="Debes iniciar sesión")
-    if usuario.rol not in roles:
-        raise HTTPException(status_code=403, detail="No tienes permiso para hacer esto")
-    return usuario
+def datos_sesion(session, usuario):
+    perfil = None
+    for p in session.exec(select(Perfiles)).all():
+        if p.usuario_id == usuario.id:
+            perfil = p
+
+    return {
+        "id": usuario.id,
+        "correo": usuario.correo,
+        "rol": usuario.rol,
+        "nombres": perfil.nombres,
+        "apellidos": perfil.apellidos,
+        "perfil_id": perfil.id,
+    }
 
 
 @router.post("/registro")
@@ -92,17 +101,28 @@ def login(datos: UsuariosLogin, session: SessionDep):
     if not encontrado.activo:
         raise HTTPException(status_code=403, detail="Tu cuenta está desactivada")
 
-    perfil = None
-    for p in session.exec(select(Perfiles)).all():
-        if p.usuario_id == encontrado.id:
-            perfil = p
+    token = secrets.token_hex(32)
+    nueva = Sesiones(token=token, usuario_id=encontrado.id, expira=datetime.now(timezone.utc) + timedelta(hours=8))
+    session.add(nueva)
+    session.commit()
 
     registrar_accion(session, encontrado.id, "Inició sesión")
-    return {
-        "id": encontrado.id,
-        "correo": encontrado.correo,
-        "rol": encontrado.rol,
-        "nombres": perfil.nombres,
-        "apellidos": perfil.apellidos,
-        "perfil_id": perfil.id,
-    }
+    respuesta = datos_sesion(session, encontrado)
+    respuesta["token"] = token
+    return respuesta
+
+
+@router.post("/logout")
+def logout(usuario: UsuarioDep, session: SessionDep):
+    for sesion in session.exec(select(Sesiones)).all():
+        if sesion.usuario_id == usuario.id:
+            session.delete(sesion)
+    session.commit()
+
+    registrar_accion(session, usuario.id, "Cerró sesión")
+    return {"mensaje": "Sesión cerrada"}
+
+
+@router.get("/yo")
+def yo(usuario: UsuarioDep, session: SessionDep):
+    return datos_sesion(session, usuario)

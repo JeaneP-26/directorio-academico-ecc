@@ -3,7 +3,8 @@ from sqlmodel import select
 
 from db import SessionDep
 from models import Areas, AreasCrear, Perfiles
-from usuarios import revisar_rol, registrar_accion
+from usuarios import registrar_accion
+from sesion import UsuarioDep, revisar_rol
 
 router = APIRouter(prefix="/areas", tags=["Áreas de conocimiento"])
 
@@ -14,8 +15,8 @@ def listar_areas(session: SessionDep):
 
 
 @router.post("/")
-def crear_area(datos: AreasCrear, usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def crear_area(datos: AreasCrear, usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, ["Administrador"])
 
     nombre = datos.nombre.strip()
     if nombre == "":
@@ -28,14 +29,14 @@ def crear_area(datos: AreasCrear, usuario_id: int, session: SessionDep):
     nueva = Areas(nombre=nombre)
     session.add(nueva)
     session.commit()
-    registrar_accion(session, usuario_id, "Creó el área " + nombre)
+    registrar_accion(session, usuario.id, "Creó el área " + nombre)
     session.refresh(nueva)
     return nueva
 
 
 @router.put("/{area_id}")
-def editar_area(area_id: int, datos: AreasCrear, usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def editar_area(area_id: int, datos: AreasCrear, usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, ["Administrador"])
 
     area = session.get(Areas, area_id)
     if not area:
@@ -52,14 +53,14 @@ def editar_area(area_id: int, datos: AreasCrear, usuario_id: int, session: Sessi
     area.nombre = nombre
     session.add(area)
     session.commit()
-    registrar_accion(session, usuario_id, "Editó el área " + nombre)
+    registrar_accion(session, usuario.id, "Editó el área " + nombre)
     session.refresh(area)
     return area
 
 
 @router.delete("/{area_id}")
-def borrar_area(area_id: int, usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def borrar_area(area_id: int, usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, ["Administrador"])
 
     area = session.get(Areas, area_id)
     if not area:
@@ -72,5 +73,5 @@ def borrar_area(area_id: int, usuario_id: int, session: SessionDep):
     nombre = area.nombre
     session.delete(area)
     session.commit()
-    registrar_accion(session, usuario_id, "Eliminó el área " + nombre)
+    registrar_accion(session, usuario.id, "Eliminó el área " + nombre)
     return {"mensaje": "Área eliminada"}

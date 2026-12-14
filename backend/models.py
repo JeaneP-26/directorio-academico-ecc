@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlmodel import SQLModel, Field, Relationship
 
 
@@ -113,6 +115,13 @@ class Auditorias(SQLModel, table=True):
     accion: str
     fecha: str
     usuario_id: int | None = Field(default=None, foreign_key="usuarios.id")
+
+
+class Sesiones(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    token: str = Field(unique=True)
+    usuario_id: int = Field(foreign_key="usuarios.id")
+    expira: datetime
 
 
 class UsuariosRegistro(SQLModel):

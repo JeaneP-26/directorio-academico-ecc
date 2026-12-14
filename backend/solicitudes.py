@@ -3,7 +3,8 @@ from sqlmodel import select
 
 from db import SessionDep
 from models import Perfiles, Historial, SolicitudesDecision
-from usuarios import revisar_rol, registrar_accion, fecha_actual
+from usuarios import registrar_accion, fecha_actual
+from sesion import UsuarioDep, revisar_rol
 from perfiles import perfil_completo
 
 router = APIRouter(prefix="/solicitudes", tags=["Validación de postulaciones"])
@@ -13,8 +14,8 @@ ESTADOS_DECISION = ["Aprobado", "Rechazado", "Devuelto"]
 
 
 @router.get("/resumen")
-def resumen(usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, REVISORES)
+def resumen(usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, REVISORES)
 
     conteo = {"Pendiente": 0, "Aprobado": 0, "Devuelto": 0, "Rechazado": 0}
     for perfil in session.exec(select(Perfiles)).all():
@@ -24,8 +25,8 @@ def resumen(usuario_id: int, session: SessionDep):
 
 
 @router.get("/")
-def listar_solicitudes(usuario_id: int, session: SessionDep, estado: str = ""):
-    revisar_rol(session, usuario_id, REVISORES)
+def listar_solicitudes(usuario: UsuarioDep, session: SessionDep, estado: str = ""):
+    revisar_rol(usuario, REVISORES)
 
     lista = []
     for perfil in session.exec(select(Perfiles)).all():
@@ -51,8 +52,8 @@ def listar_solicitudes(usuario_id: int, session: SessionDep, estado: str = ""):
 
 
 @router.get("/{perfil_id}")
-def ver_solicitud(perfil_id: int, usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, REVISORES)
+def ver_solicitud(perfil_id: int, usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, REVISORES)
 
     perfil = session.get(Perfiles, perfil_id)
     if not perfil:
@@ -63,8 +64,8 @@ def ver_solicitud(perfil_id: int, usuario_id: int, session: SessionDep):
 
 
 @router.put("/{perfil_id}")
-def decidir_solicitud(perfil_id: int, datos: SolicitudesDecision, usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, REVISORES)
+def decidir_solicitud(perfil_id: int, datos: SolicitudesDecision, usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, REVISORES)
 
     perfil = session.get(Perfiles, perfil_id)
     if not perfil:
@@ -82,7 +83,7 @@ def decidir_solicitud(perfil_id: int, datos: SolicitudesDecision, usuario_id: in
         comentario=datos.comentario,
         fecha=fecha_actual(),
         perfil_id=perfil.id,
-        validador_id=usuario_id,
+        validador_id=usuario.id,
     )
     session.add(perfil)
     session.add(historial)
@@ -93,6 +94,6 @@ def decidir_solicitud(perfil_id: int, datos: SolicitudesDecision, usuario_id: in
         accion = "Rechazó"
     if datos.estado == "Devuelto":
         accion = "Devolvió"
-    registrar_accion(session, usuario_id, accion + " el perfil de " + perfil.nombres + " " + perfil.apellidos)
+    registrar_accion(session, usuario.id, accion + " el perfil de " + perfil.nombres + " " + perfil.apellidos)
     session.refresh(perfil)
     return {"mensaje": "Solicitud actualizada", "estado": perfil.estado}

@@ -17,7 +17,8 @@ from models import (
     ProduccionesCrear,
     Historial,
 )
-from usuarios import revisar_rol, registrar_accion, fecha_actual
+from usuarios import registrar_accion, fecha_actual
+from sesion import UsuarioDep, revisar_rol
 
 router = APIRouter(prefix="/perfiles", tags=["Mi perfil"])
 
@@ -34,10 +35,10 @@ TIPOS_PRODUCCION = [
 ]
 
 
-def buscar_mi_perfil(session, usuario_id):
-    revisar_rol(session, usuario_id, TODOS)
+def buscar_mi_perfil(session, usuario):
+    revisar_rol(usuario, TODOS)
     for perfil in session.exec(select(Perfiles)).all():
-        if perfil.usuario_id == usuario_id:
+        if perfil.usuario_id == usuario.id:
             return perfil
     raise HTTPException(status_code=404, detail="No se encontró tu perfil")
 
@@ -65,14 +66,14 @@ def borrar_de_mi_perfil(session, tabla, item_id, perfil):
 
 
 @router.get("/mio")
-def ver_mi_perfil(usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def ver_mi_perfil(usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
     return perfil_completo(perfil)
 
 
 @router.put("/mio")
-def editar_mi_perfil(datos: PerfilesEditar, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def editar_mi_perfil(datos: PerfilesEditar, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
 
     if datos.nombres.strip() == "" or datos.apellidos.strip() == "":
         raise HTTPException(status_code=400, detail="Los nombres y apellidos son obligatorios")
@@ -99,14 +100,14 @@ def editar_mi_perfil(datos: PerfilesEditar, usuario_id: int, session: SessionDep
 
     session.add(perfil)
     session.commit()
-    registrar_accion(session, usuario_id, "Actualizó su información personal")
+    registrar_accion(session, usuario.id, "Actualizó su información personal")
     session.refresh(perfil)
     return perfil_completo(perfil)
 
 
 @router.post("/mio/formaciones")
-def agregar_formacion(datos: FormacionesCrear, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def agregar_formacion(datos: FormacionesCrear, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
 
     if datos.nivel not in NIVELES:
         raise HTTPException(status_code=400, detail="El nivel de formación no es válido")
@@ -124,22 +125,22 @@ def agregar_formacion(datos: FormacionesCrear, usuario_id: int, session: Session
     )
     session.add(formacion)
     session.commit()
-    registrar_accion(session, usuario_id, "Agregó una formación académica")
+    registrar_accion(session, usuario.id, "Agregó una formación académica")
     session.refresh(formacion)
     return formacion
 
 
 @router.delete("/mio/formaciones/{formacion_id}")
-def borrar_formacion(formacion_id: int, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def borrar_formacion(formacion_id: int, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
     borrar_de_mi_perfil(session, Formaciones, formacion_id, perfil)
-    registrar_accion(session, usuario_id, "Eliminó una formación académica")
+    registrar_accion(session, usuario.id, "Eliminó una formación académica")
     return {"mensaje": "Formación eliminada"}
 
 
 @router.post("/mio/idiomas")
-def agregar_idioma(datos: IdiomasCrear, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def agregar_idioma(datos: IdiomasCrear, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
 
     if datos.lectura not in NIVELES_IDIOMA:
         raise HTTPException(status_code=400, detail="El nivel de lectura no es válido")
@@ -157,22 +158,22 @@ def agregar_idioma(datos: IdiomasCrear, usuario_id: int, session: SessionDep):
     )
     session.add(idioma)
     session.commit()
-    registrar_accion(session, usuario_id, "Agregó un idioma")
+    registrar_accion(session, usuario.id, "Agregó un idioma")
     session.refresh(idioma)
     return idioma
 
 
 @router.delete("/mio/idiomas/{idioma_id}")
-def borrar_idioma(idioma_id: int, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def borrar_idioma(idioma_id: int, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
     borrar_de_mi_perfil(session, Idiomas, idioma_id, perfil)
-    registrar_accion(session, usuario_id, "Eliminó un idioma")
+    registrar_accion(session, usuario.id, "Eliminó un idioma")
     return {"mensaje": "Idioma eliminado"}
 
 
 @router.post("/mio/lineas")
-def agregar_linea(datos: TextoCrear, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def agregar_linea(datos: TextoCrear, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
 
     if datos.nombre.strip() == "":
         raise HTTPException(status_code=400, detail="Escribe el nombre de la línea de investigación")
@@ -180,22 +181,22 @@ def agregar_linea(datos: TextoCrear, usuario_id: int, session: SessionDep):
     linea = Lineas(nombre=datos.nombre, perfil_id=perfil.id)
     session.add(linea)
     session.commit()
-    registrar_accion(session, usuario_id, "Agregó una línea de investigación")
+    registrar_accion(session, usuario.id, "Agregó una línea de investigación")
     session.refresh(linea)
     return linea
 
 
 @router.delete("/mio/lineas/{linea_id}")
-def borrar_linea(linea_id: int, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def borrar_linea(linea_id: int, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
     borrar_de_mi_perfil(session, Lineas, linea_id, perfil)
-    registrar_accion(session, usuario_id, "Eliminó una línea de investigación")
+    registrar_accion(session, usuario.id, "Eliminó una línea de investigación")
     return {"mensaje": "Línea de investigación eliminada"}
 
 
 @router.post("/mio/competencias")
-def agregar_competencia(datos: TextoCrear, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def agregar_competencia(datos: TextoCrear, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
 
     if datos.nombre.strip() == "":
         raise HTTPException(status_code=400, detail="Escribe el nombre de la competencia")
@@ -203,22 +204,22 @@ def agregar_competencia(datos: TextoCrear, usuario_id: int, session: SessionDep)
     competencia = Competencias(nombre=datos.nombre, perfil_id=perfil.id)
     session.add(competencia)
     session.commit()
-    registrar_accion(session, usuario_id, "Agregó una competencia")
+    registrar_accion(session, usuario.id, "Agregó una competencia")
     session.refresh(competencia)
     return competencia
 
 
 @router.delete("/mio/competencias/{competencia_id}")
-def borrar_competencia(competencia_id: int, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def borrar_competencia(competencia_id: int, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
     borrar_de_mi_perfil(session, Competencias, competencia_id, perfil)
-    registrar_accion(session, usuario_id, "Eliminó una competencia")
+    registrar_accion(session, usuario.id, "Eliminó una competencia")
     return {"mensaje": "Competencia eliminada"}
 
 
 @router.post("/mio/producciones")
-def agregar_produccion(datos: ProduccionesCrear, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def agregar_produccion(datos: ProduccionesCrear, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
 
     if datos.tipo not in TIPOS_PRODUCCION:
         raise HTTPException(status_code=400, detail="El tipo de producción no es válido")
@@ -232,22 +233,22 @@ def agregar_produccion(datos: ProduccionesCrear, usuario_id: int, session: Sessi
     )
     session.add(produccion)
     session.commit()
-    registrar_accion(session, usuario_id, "Agregó una producción académica")
+    registrar_accion(session, usuario.id, "Agregó una producción académica")
     session.refresh(produccion)
     return produccion
 
 
 @router.delete("/mio/producciones/{produccion_id}")
-def borrar_produccion(produccion_id: int, usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def borrar_produccion(produccion_id: int, usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
     borrar_de_mi_perfil(session, Producciones, produccion_id, perfil)
-    registrar_accion(session, usuario_id, "Eliminó una producción académica")
+    registrar_accion(session, usuario.id, "Eliminó una producción académica")
     return {"mensaje": "Producción eliminada"}
 
 
 @router.post("/mio/enviar")
-def enviar_a_revision(usuario_id: int, session: SessionDep):
-    perfil = buscar_mi_perfil(session, usuario_id)
+def enviar_a_revision(usuario: UsuarioDep, session: SessionDep):
+    perfil = buscar_mi_perfil(session, usuario)
 
     if perfil.estado != "Borrador" and perfil.estado != "Devuelto":
         raise HTTPException(status_code=400, detail="Tu perfil ya fue enviado a revisión")
@@ -268,6 +269,6 @@ def enviar_a_revision(usuario_id: int, session: SessionDep):
     session.add(perfil)
     session.add(historial)
     session.commit()
-    registrar_accion(session, usuario_id, "Envió su perfil a revisión")
+    registrar_accion(session, usuario.id, "Envió su perfil a revisión")
     session.refresh(perfil)
     return {"mensaje": "Tu perfil fue enviado a revisión", "estado": perfil.estado}

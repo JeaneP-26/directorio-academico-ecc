@@ -10,8 +10,10 @@ from models import (
     Perfiles,
     Areas,
     Auditorias,
+    Sesiones,
 )
-from usuarios import cifrar_clave, revisar_rol, registrar_accion
+from usuarios import cifrar_clave, registrar_accion
+from sesion import UsuarioDep, revisar_rol
 from perfiles import perfil_completo
 
 router = APIRouter(prefix="/admin", tags=["Administración"])
@@ -20,8 +22,8 @@ ROLES = ["Administrador", "Validador", "Academico"]
 
 
 @router.get("/resumen")
-def resumen(usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def resumen(usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, ["Administrador"])
 
     perfiles = session.exec(select(Perfiles)).all()
     usuarios = session.exec(select(Usuarios)).all()
@@ -53,15 +55,15 @@ def resumen(usuario_id: int, session: SessionDep):
 
 
 @router.get("/usuarios")
-def listar_usuarios(usuario_id: int, session: SessionDep, texto: str = "", rol: str = "", estado: str = ""):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def listar_usuarios(usuario: UsuarioDep, session: SessionDep, texto: str = "", rol: str = "", estado: str = ""):
+    revisar_rol(usuario, ["Administrador"])
 
     perfiles = session.exec(select(Perfiles)).all()
     lista = []
-    for usuario in session.exec(select(Usuarios)).all():
+    for cuenta in session.exec(select(Usuarios)).all():
         perfil = None
         for p in perfiles:
-            if p.usuario_id == usuario.id:
+            if p.usuario_id == cuenta.id:
                 perfil = p
 
         nombres = ""
@@ -78,24 +80,24 @@ def listar_usuarios(usuario_id: int, session: SessionDep, texto: str = "", rol: 
         if texto != "":
             buscado = texto.lower()
             if (
-                buscado not in usuario.correo.lower()
+                buscado not in cuenta.correo.lower()
                 and buscado not in nombres.lower()
                 and buscado not in apellidos.lower()
             ):
                 cumple = False
-        if rol != "" and usuario.rol != rol:
+        if rol != "" and cuenta.rol != rol:
             cumple = False
-        if estado == "activo" and not usuario.activo:
+        if estado == "activo" and not cuenta.activo:
             cumple = False
-        if estado == "inactivo" and usuario.activo:
+        if estado == "inactivo" and cuenta.activo:
             cumple = False
 
         if cumple:
             lista.append({
-                "id": usuario.id,
-                "correo": usuario.correo,
-                "rol": usuario.rol,
-                "activo": usuario.activo,
+                "id": cuenta.id,
+                "correo": cuenta.correo,
+                "rol": cuenta.rol,
+                "activo": cuenta.activo,
                 "nombres": nombres,
                 "apellidos": apellidos,
                 "perfil_id": perfil_id,
@@ -105,8 +107,8 @@ def listar_usuarios(usuario_id: int, session: SessionDep, texto: str = "", rol: 
 
 
 @router.post("/usuarios")
-def crear_usuario(datos: UsuariosAdminCrear, usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def crear_usuario(datos: UsuariosAdminCrear, usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, ["Administrador"])
 
     if "@" not in datos.correo:
         raise HTTPException(status_code=400, detail="Escribe un correo válido")
@@ -115,8 +117,8 @@ def crear_usuario(datos: UsuariosAdminCrear, usuario_id: int, session: SessionDe
     if datos.rol not in ROLES:
         raise HTTPException(status_code=400, detail="El rol no es válido")
 
-    for usuario in session.exec(select(Usuarios)).all():
-        if usuario.correo == datos.correo:
+    for cuenta in session.exec(select(Usuarios)).all():
+        if cuenta.correo == datos.correo:
             raise HTTPException(status_code=400, detail="Ese correo ya está registrado")
 
     nuevo = Usuarios(correo=datos.correo, clave=cifrar_clave(datos.clave), rol=datos.rol)
@@ -137,56 +139,60 @@ def crear_usuario(datos: UsuariosAdminCrear, usuario_id: int, session: SessionDe
     session.add(perfil)
     session.commit()
 
-    registrar_accion(session, usuario_id, "Creó el usuario " + datos.correo + " con rol " + datos.rol)
+    registrar_accion(session, usuario.id, "Creó el usuario " + datos.correo + " con rol " + datos.rol)
     session.refresh(nuevo)
     return {"mensaje": "Usuario creado", "id": nuevo.id, "rol": nuevo.rol}
 
 
 @router.put("/usuarios/{id}/rol")
-def cambiar_rol(id: int, datos: UsuariosRol, usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def cambiar_rol(id: int, datos: UsuariosRol, usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, ["Administrador"])
 
-    usuario = session.get(Usuarios, id)
-    if not usuario:
+    elegido = session.get(Usuarios, id)
+    if not elegido:
         raise HTTPException(status_code=404, detail="No se encontró el usuario")
     if datos.rol not in ROLES:
         raise HTTPException(status_code=400, detail="El rol no es válido")
-    if id == usuario_id:
+    if id == usuario.id:
         raise HTTPException(status_code=400, detail="No puedes cambiar tu propio rol")
 
-    usuario.rol = datos.rol
-    session.add(usuario)
+    elegido.rol = datos.rol
+    session.add(elegido)
     session.commit()
-    registrar_accion(session, usuario_id, "Cambió el rol de " + usuario.correo + " a " + datos.rol)
-    session.refresh(usuario)
-    return {"mensaje": "Rol actualizado", "rol": usuario.rol}
+    registrar_accion(session, usuario.id, "Cambió el rol de " + elegido.correo + " a " + datos.rol)
+    session.refresh(elegido)
+    return {"mensaje": "Rol actualizado", "rol": elegido.rol}
 
 
 @router.put("/usuarios/{id}/estado")
-def cambiar_estado(id: int, datos: UsuariosEstado, usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def cambiar_estado(id: int, datos: UsuariosEstado, usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, ["Administrador"])
 
-    usuario = session.get(Usuarios, id)
-    if not usuario:
+    elegido = session.get(Usuarios, id)
+    if not elegido:
         raise HTTPException(status_code=404, detail="No se encontró el usuario")
-    if id == usuario_id and not datos.activo:
+    if id == usuario.id and not datos.activo:
         raise HTTPException(status_code=400, detail="No puedes desactivar tu propia cuenta")
 
-    usuario.activo = datos.activo
-    session.add(usuario)
+    elegido.activo = datos.activo
+    session.add(elegido)
+    if not datos.activo:
+        for sesion in session.exec(select(Sesiones)).all():
+            if sesion.usuario_id == elegido.id:
+                session.delete(sesion)
     session.commit()
 
     accion = "Desactivó la cuenta de "
     if datos.activo:
         accion = "Activó la cuenta de "
-    registrar_accion(session, usuario_id, accion + usuario.correo)
-    session.refresh(usuario)
-    return {"mensaje": "Estado actualizado", "activo": usuario.activo}
+    registrar_accion(session, usuario.id, accion + elegido.correo)
+    session.refresh(elegido)
+    return {"mensaje": "Estado actualizado", "activo": elegido.activo}
 
 
 @router.get("/perfiles")
-def listar_perfiles(usuario_id: int, session: SessionDep, estado: str = ""):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def listar_perfiles(usuario: UsuarioDep, session: SessionDep, estado: str = ""):
+    revisar_rol(usuario, ["Administrador"])
 
     lista = []
     for perfil in session.exec(select(Perfiles)).all():
@@ -210,8 +216,8 @@ def listar_perfiles(usuario_id: int, session: SessionDep, estado: str = ""):
 
 
 @router.get("/perfiles/{perfil_id}")
-def ver_perfil(perfil_id: int, usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def ver_perfil(perfil_id: int, usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, ["Administrador"])
 
     perfil = session.get(Perfiles, perfil_id)
     if not perfil:
@@ -220,8 +226,8 @@ def ver_perfil(perfil_id: int, usuario_id: int, session: SessionDep):
 
 
 @router.get("/auditoria")
-def auditoria(usuario_id: int, session: SessionDep):
-    revisar_rol(session, usuario_id, ["Administrador"])
+def auditoria(usuario: UsuarioDep, session: SessionDep):
+    revisar_rol(usuario, ["Administrador"])
 
     acciones = []
     for registro in session.exec(select(Auditorias)).all():
@@ -235,9 +241,9 @@ def auditoria(usuario_id: int, session: SessionDep):
 
         correo = ""
         if registro.usuario_id:
-            usuario = session.get(Usuarios, registro.usuario_id)
-            if usuario:
-                correo = usuario.correo
+            autor = session.get(Usuarios, registro.usuario_id)
+            if autor:
+                correo = autor.correo
 
         lista.append({
             "id": registro.id,
