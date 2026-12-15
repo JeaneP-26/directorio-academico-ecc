@@ -1,5 +1,6 @@
 const tamanos = {
   chico: "size-10 text-base",
+  mediano: "size-16 shrink-0 text-2xl",
   grande: "size-30 border-4 border-dorado text-[40px]",
 }
 
