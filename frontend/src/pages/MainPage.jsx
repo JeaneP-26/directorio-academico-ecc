@@ -54,7 +54,7 @@ function MainPage() {
     contenido = <Login entrar={entrar} setPantalla={setPantalla} />
   }
   if (pantalla === "registro") {
-    contenido = <Registro setPantalla={setPantalla} />
+    contenido = <Registro entrar={entrar} setPantalla={setPantalla} />
   }
   if (pantalla === "mi-perfil" && usuario) {
     contenido = <MiPerfil usuario={usuario} setPantalla={setPantalla} cerrarSesion={cerrarSesion} />

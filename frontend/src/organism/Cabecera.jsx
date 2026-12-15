@@ -4,8 +4,13 @@ import Avatar from '../atoms/Avatar.jsx'
 
 function Cabecera({ usuario, pantalla, setPantalla, cerrarSesion, menuAbierto, setMenuAbierto }) {
   const opciones = [{ texto: "Directorio", destino: "inicio" }]
+  let rol = ""
 
   if (usuario) {
+    rol = usuario.rol
+    if (rol === "Academico") {
+      rol = "Académico"
+    }
     opciones.push({ texto: "Mi perfil", destino: "mi-perfil" })
     if (usuario.rol === "Validador" || usuario.rol === "Administrador") {
       opciones.push({ texto: "Validación", destino: "validador" })
@@ -81,7 +86,7 @@ function Cabecera({ usuario, pantalla, setPantalla, cerrarSesion, menuAbierto, s
                 <Avatar nombres={usuario.nombres} apellidos={usuario.apellidos} foto="" tamano="chico" />
                 <p className="leading-tight">
                   <span className="block">{usuario.nombres} {usuario.apellidos}</span>
-                  <span className="block text-sm text-texto-suave">{usuario.rol}</span>
+                  <span className="block text-sm text-texto-suave">{rol}</span>
                 </p>
               </li>
             )}
