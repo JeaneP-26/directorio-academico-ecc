@@ -2,6 +2,8 @@ const colores = {
   primario: "border-vino bg-vino text-white enabled:hover:bg-vino/90",
   secundario: "border-vino bg-white text-vino enabled:hover:bg-vino-claro",
   dorado: "border-dorado bg-dorado text-azul enabled:hover:bg-dorado/90",
+  exito: "border-exito bg-exito text-white enabled:hover:bg-exito/90",
+  peligro: "border-error bg-white text-error enabled:hover:bg-error-claro",
 }
 
 function Boton({ texto, tipo, alHacerClic, type = "button", disabled }) {

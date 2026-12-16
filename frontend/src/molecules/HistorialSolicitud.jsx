@@ -1,13 +1,13 @@
 import Etiqueta from '../atoms/Etiqueta.jsx'
 
 const colores = {
-  Pendiente: "azul",
+  Pendiente: "dorado",
   Aprobado: "exito",
-  Devuelto: "error",
+  Devuelto: "azul",
   Rechazado: "error",
 }
 
-function HistorialSolicitud({ historial }) {
+function HistorialSolicitud({ historial, titulo = "Historial de tu solicitud" }) {
   if (historial.length === 0) {
     return null
   }
@@ -16,7 +16,7 @@ function HistorialSolicitud({ historial }) {
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-borde bg-white p-6">
-      <h2 className="text-xl font-bold">Historial de tu solicitud</h2>
+      <h2 className="text-xl font-bold">{titulo}</h2>
       <ol className="flex flex-col gap-4">
         {registros.map((registro) => (
           <li key={registro.id} className="flex flex-col items-start gap-2 border-l-2 border-borde pl-4">
