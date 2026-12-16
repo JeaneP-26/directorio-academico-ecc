@@ -1,4 +1,8 @@
+import { useEffect, useState } from 'react'
+import API from '../api.js'
+import Boton from '../atoms/Boton.jsx'
 import Etiqueta from '../atoms/Etiqueta.jsx'
+import Avisos from './Avisos.jsx'
 import { secciones, revisarSecciones } from '../secciones.js'
 
 const estados = {
@@ -29,7 +33,11 @@ const estados = {
   },
 }
 
-function EstadoPerfil({ perfil }) {
+function EstadoPerfil({ perfil, usuario, cargar, cerrarSesion }) {
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState("")
+  const [exito, setExito] = useState("")
+
   const estado = estados[perfil.estado]
   const completas = revisarSecciones(perfil)
   const cantidad = secciones.filter((seccion) => completas[seccion.id]).length
@@ -38,6 +46,50 @@ function EstadoPerfil({ perfil }) {
   let comentario = ""
   if ((perfil.estado === "Devuelto" || perfil.estado === "Rechazado") && perfil.historial.length > 0) {
     comentario = perfil.historial[perfil.historial.length - 1].comentario
+  }
+
+  const puedeEnviar = perfil.estado === "Borrador" || perfil.estado === "Devuelto"
+
+  useEffect(() => {
+    setError("")
+  }, [perfil])
+
+  function enviar() {
+    if (!confirm("¿Enviar tu perfil a revisión? Un validador lo revisará antes de publicarlo.")) {
+      return
+    }
+
+    setError("")
+    setExito("")
+    setEnviando(true)
+    fetch(API + "/perfiles/mio/enviar", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + usuario.token },
+    })
+      .then((respuesta) => {
+        if (respuesta.status === 401) {
+          cerrarSesion()
+          return null
+        }
+        return respuesta.json()
+      })
+      .then((data) => {
+        if (data === null) {
+          return
+        }
+        setEnviando(false)
+        if (data.detail) {
+          setError(data.detail)
+        } else {
+          setExito(data.mensaje)
+          cargar()
+        }
+      })
+      .catch((error) => {
+        console.error(error)
+        setEnviando(false)
+        setError("No se pudo conectar con la API. ¿Está prendida?")
+      })
   }
 
   return (
@@ -62,6 +114,11 @@ function EstadoPerfil({ perfil }) {
           <div className="h-3 rounded-full bg-vino" style={{ width: porcentaje + "%" }}></div>
         </div>
       </div>
+
+      <Avisos error={error} exito={exito} />
+      {puedeEnviar && (
+        <Boton texto={enviando ? "Enviando..." : "Enviar a revisión"} tipo="primario" alHacerClic={enviar} disabled={enviando} />
+      )}
     </section>
   )
 }

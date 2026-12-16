@@ -26,6 +26,15 @@ function MainPage() {
     setPantalla("inicio")
   }
 
+  function actualizarNombre(nombres, apellidos) {
+    setUsuario((actual) => {
+      if (actual === null) {
+        return null
+      }
+      return { ...actual, nombres: nombres, apellidos: apellidos }
+    })
+  }
+
   function cerrarSesion() {
     fetch(API + "/usuarios/logout", {
       method: "POST",
@@ -57,7 +66,7 @@ function MainPage() {
     contenido = <Registro entrar={entrar} setPantalla={setPantalla} />
   }
   if (pantalla === "mi-perfil" && usuario) {
-    contenido = <MiPerfil usuario={usuario} setPantalla={setPantalla} cerrarSesion={cerrarSesion} />
+    contenido = <MiPerfil usuario={usuario} setPantalla={setPantalla} cerrarSesion={cerrarSesion} actualizarNombre={actualizarNombre} />
   }
   if (pantalla === "validador" && esValidador) {
     contenido = <PanelValidador usuario={usuario} setPantalla={setPantalla} cerrarSesion={cerrarSesion} />

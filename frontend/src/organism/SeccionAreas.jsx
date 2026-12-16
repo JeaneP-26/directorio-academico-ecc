@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import API from '../api.js'
 import Boton from '../atoms/Boton.jsx'
-import Mensaje from '../atoms/Mensaje.jsx'
+import Avisos from '../molecules/Avisos.jsx'
 import Campo from '../molecules/Campo.jsx'
+import ListaTextos from '../molecules/ListaTextos.jsx'
 
-function SeccionAreas({ perfil, guardar, guardando, error, mostrarError, exito }) {
+function SeccionAreas({ perfil, guardar, agregar, borrar, guardando, error, mostrarError, exito }) {
   const [areas, setAreas] = useState([])
   const [area, setArea] = useState(perfil.area_id === null ? "" : String(perfil.area_id))
   const [subareas, setSubareas] = useState(perfil.subareas)
   const [palabras, setPalabras] = useState(perfil.palabras_clave)
+  const [bloque, setBloque] = useState("areas")
 
   useEffect(() => {
     fetch(API + "/areas/")
@@ -22,6 +24,7 @@ function SeccionAreas({ perfil, guardar, guardando, error, mostrarError, exito }
 
   function enviar(evento) {
     evento.preventDefault()
+    setBloque("areas")
 
     guardar({
       area_id: area === "" ? null : Number(area),
@@ -31,7 +34,7 @@ function SeccionAreas({ perfil, guardar, guardando, error, mostrarError, exito }
   }
 
   return (
-    <section className="rounded-2xl border border-borde bg-white p-6">
+    <section className="flex flex-col gap-6 rounded-2xl border border-borde bg-white p-6">
       <form className="flex flex-col gap-6" onSubmit={enviar} noValidate>
         <h2 className="text-xl font-bold">Áreas de conocimiento</h2>
 
@@ -65,11 +68,38 @@ function SeccionAreas({ perfil, guardar, guardando, error, mostrarError, exito }
           <p id="palabras-ayuda" className="text-sm text-texto-suave">Sepáralas con comas</p>
         </div>
 
-        {error !== "" && <Mensaje texto={error} tipo="error" />}
-        <div role="status">{exito !== "" && <Mensaje texto={exito} tipo="exito" />}</div>
+        <Avisos error={bloque === "areas" ? error : ""} exito={bloque === "areas" ? exito : ""} />
 
-        <Boton texto={guardando ? "Guardando..." : "Guardar cambios"} tipo="primario" type="submit" disabled={guardando} />
+        <Boton texto={guardando && bloque === "areas" ? "Guardando..." : "Guardar cambios"} tipo="primario" type="submit" disabled={guardando} />
       </form>
+
+      <ListaTextos
+        titulo="Líneas de investigación"
+        etiqueta="Nueva línea de investigación"
+        ruta="lineas"
+        lista={perfil.lineas}
+        agregar={agregar}
+        borrar={borrar}
+        guardando={guardando}
+        error={bloque === "lineas" ? error : ""}
+        mostrarError={mostrarError}
+        exito={bloque === "lineas" ? exito : ""}
+        activar={setBloque}
+      />
+
+      <ListaTextos
+        titulo="Competencias y certificaciones"
+        etiqueta="Nueva competencia o certificación"
+        ruta="competencias"
+        lista={perfil.competencias}
+        agregar={agregar}
+        borrar={borrar}
+        guardando={guardando}
+        error={bloque === "competencias" ? error : ""}
+        mostrarError={mostrarError}
+        exito={bloque === "competencias" ? exito : ""}
+        activar={setBloque}
+      />
     </section>
   )
 }
