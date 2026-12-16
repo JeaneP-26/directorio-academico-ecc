@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import AdminAreas from './AdminAreas.jsx'
+import AdminAuditoria from './AdminAuditoria.jsx'
+import AdminPerfiles from './AdminPerfiles.jsx'
 import AdminResumen from './AdminResumen.jsx'
 import AdminUsuarios from './AdminUsuarios.jsx'
 
@@ -14,12 +17,18 @@ function PanelAdmin({ usuario, cerrarSesion }) {
     return "border-transparent text-texto hover:text-vino"
   }
 
-  let contenido = <p>Próximamente.</p>
-  if (pestana === "Resumen") {
-    contenido = <AdminResumen usuario={usuario} cerrarSesion={cerrarSesion} />
-  }
+  let contenido = <AdminResumen usuario={usuario} cerrarSesion={cerrarSesion} />
   if (pestana === "Usuarios") {
     contenido = <AdminUsuarios usuario={usuario} cerrarSesion={cerrarSesion} />
+  }
+  if (pestana === "Áreas") {
+    contenido = <AdminAreas usuario={usuario} cerrarSesion={cerrarSesion} />
+  }
+  if (pestana === "Perfiles") {
+    contenido = <AdminPerfiles usuario={usuario} cerrarSesion={cerrarSesion} />
+  }
+  if (pestana === "Auditoría") {
+    contenido = <AdminAuditoria usuario={usuario} cerrarSesion={cerrarSesion} />
   }
 
   return (

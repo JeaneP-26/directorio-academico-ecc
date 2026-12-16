@@ -168,8 +168,13 @@ function AdminUsuarios({ usuario, cerrarSesion }) {
   }
 
   function cambiarRol(cuenta, nuevoRol) {
+    const nombre = cuenta.nombres + " " + cuenta.apellidos
+    if (!confirm("¿Seguro que quieres cambiar el rol de " + nombre + " a " + etiquetas[nuevoRol].texto + "?")) {
+      return
+    }
+
     setLugar("tabla")
-    const texto = cuenta.nombres + " " + cuenta.apellidos + " ahora tiene el rol " + etiquetas[nuevoRol].texto
+    const texto = nombre + " ahora tiene el rol " + etiquetas[nuevoRol].texto
     mandar("PUT", "/" + cuenta.id + "/rol", { rol: nuevoRol }, texto, () => {})
   }
 
