@@ -1,8 +1,7 @@
-import hashlib
-import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
+import bcrypt
 from fastapi import APIRouter, HTTPException
 from sqlmodel import select
 
@@ -14,16 +13,13 @@ router = APIRouter(prefix="/usuarios", tags=["Usuarios"])
 
 
 def cifrar_clave(clave):
-    sal = os.urandom(16).hex()
-    resultado = hashlib.pbkdf2_hmac("sha256", clave.encode(), sal.encode(), 100000).hex()
-    return sal + "$" + resultado
+    return bcrypt.hashpw(clave.encode(), bcrypt.gensalt()).decode()
 
 
 def revisar_clave(clave, guardada):
-    partes = guardada.split("$")
-    sal = partes[0]
-    resultado = hashlib.pbkdf2_hmac("sha256", clave.encode(), sal.encode(), 100000).hex()
-    return resultado == partes[1]
+    if len(clave.encode()) > 72:
+        return False
+    return bcrypt.checkpw(clave.encode(), guardada.encode())
 
 
 def fecha_actual():
@@ -57,6 +53,8 @@ def registro(datos: UsuariosRegistro, session: SessionDep):
         raise HTTPException(status_code=400, detail="Escribe un correo válido")
     if len(datos.clave) < 8:
         raise HTTPException(status_code=400, detail="La contraseña debe tener mínimo 8 caracteres")
+    if len(datos.clave.encode()) > 72:
+        raise HTTPException(status_code=400, detail="La contraseña puede tener máximo 72 caracteres")
 
     usuarios = session.exec(select(Usuarios)).all()
     for usuario in usuarios:

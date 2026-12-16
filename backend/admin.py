@@ -114,6 +114,8 @@ def crear_usuario(datos: UsuariosAdminCrear, usuario: UsuarioDep, session: Sessi
         raise HTTPException(status_code=400, detail="Escribe un correo válido")
     if len(datos.clave) < 8:
         raise HTTPException(status_code=400, detail="La contraseña debe tener mínimo 8 caracteres")
+    if len(datos.clave.encode()) > 72:
+        raise HTTPException(status_code=400, detail="La contraseña puede tener máximo 72 caracteres")
     if datos.rol not in ROLES:
         raise HTTPException(status_code=400, detail="El rol no es válido")
 
