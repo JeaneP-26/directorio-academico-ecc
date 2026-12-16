@@ -1,4 +1,4 @@
-function Campo({ etiqueta, id, type, valor, cambiar, placeholder, autoComplete }) {
+function Campo({ etiqueta, id, type, valor, cambiar, placeholder, autoComplete, ayuda }) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id}>{etiqueta}</label>
@@ -10,7 +10,9 @@ function Campo({ etiqueta, id, type, valor, cambiar, placeholder, autoComplete }
         onChange={(evento) => cambiar(evento.target.value)}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        aria-describedby={ayuda ? id + "-ayuda" : undefined}
       />
+      {ayuda && <p id={id + "-ayuda"} className="text-sm text-texto-suave">{ayuda}</p>}
     </div>
   )
 }
