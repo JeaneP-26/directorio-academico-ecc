@@ -1,4 +1,4 @@
-function Filtro({ etiqueta, id, valor, cambiar, opciones }) {
+function Filtro({ etiqueta, id, valor, cambiar, opciones, vacia = "Todos" }) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id}>{etiqueta}</label>
@@ -8,7 +8,7 @@ function Filtro({ etiqueta, id, valor, cambiar, opciones }) {
         value={valor}
         onChange={(evento) => cambiar(evento.target.value)}
       >
-        <option value="">Todos</option>
+        <option value="">{vacia}</option>
         {opciones.map((opcion) => (
           <option key={opcion.valor} value={opcion.valor}>{opcion.texto}</option>
         ))}

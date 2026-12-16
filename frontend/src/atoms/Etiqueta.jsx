@@ -1,4 +1,5 @@
 const colores = {
+  vino: "bg-vino-claro text-vino",
   dorado: "bg-dorado-claro text-vino",
   azul: "bg-azul-claro text-azul",
   exito: "bg-exito-claro text-exito",

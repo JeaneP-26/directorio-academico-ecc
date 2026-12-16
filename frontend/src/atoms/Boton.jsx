@@ -6,13 +6,14 @@ const colores = {
   peligro: "border-error bg-white text-error enabled:hover:bg-error-claro",
 }
 
-function Boton({ texto, tipo, alHacerClic, type = "button", disabled }) {
+function Boton({ texto, tipo, alHacerClic, type = "button", disabled, descripcion }) {
   return (
     <button
       type={type}
       className={"px-6 py-3 rounded-lg border-2 leading-tight cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-azul disabled:opacity-50 disabled:cursor-not-allowed " + colores[tipo]}
       onClick={alHacerClic}
       disabled={disabled}
+      aria-label={descripcion}
     >
       {texto}
     </button>
